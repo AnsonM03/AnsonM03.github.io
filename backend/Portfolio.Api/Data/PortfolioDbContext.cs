@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Portfolio.Api.Models;
 
 namespace Portfolio.Api.Data;
 
-public class PortfolioDbContext : DbContext
+public class PortfolioDbContext : IdentityDbContext<IdentityUser>
 {
     public PortfolioDbContext(
         DbContextOptions<PortfolioDbContext> options
