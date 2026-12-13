@@ -27,7 +27,8 @@ builder.Services
     {
         options.User.RequireUniqueEmail = true;
     })
-    .AddEntityFrameworkStores<PortfolioDbContext>();
+    .AddEntityFrameworkStores<PortfolioDbContext>()
+    .AddDefaultTokenProviders();
 
 // Instellingen voor de authenticatiecookie.
 builder.Services.ConfigureApplicationCookie(options =>
@@ -64,6 +65,42 @@ builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<BlogpostService>();
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment()
+    && app.Configuration.GetValue<bool>("ResetLocalPassword"))
+{
+    using var scope = app.Services.CreateScope();
+
+    var userManager = scope.ServiceProvider
+        .GetRequiredService<UserManager<IdentityUser>>();
+
+    var email = app.Configuration["LocalReset:Email"]
+        ?? throw new InvalidOperationException("E-mailadres ontbreekt.");
+
+    var password = app.Configuration["LocalReset:Password"]
+        ?? throw new InvalidOperationException("Nieuw wachtwoord ontbreekt.");
+
+    var user = await userManager.FindByEmailAsync(email)
+        ?? throw new InvalidOperationException("Gebruiker niet gevonden.");
+
+    var token = await userManager.GeneratePasswordResetTokenAsync(user);
+    var result = await userManager.ResetPasswordAsync(user, token, password);
+
+    if (!result.Succeeded)
+    {
+        throw new InvalidOperationException(string.Join(
+            "; ",
+            result.Errors.Select(error => error.Description)
+        ));
+    }
+
+    // Hef een eventuele blokkering door mislukte loginpogingen op.
+    await userManager.SetLockoutEndDateAsync(user, null);
+    await userManager.ResetAccessFailedCountAsync(user);
+
+    Console.WriteLine("Het wachtwoord is opnieuw ingesteld.");
+    return;
+}
 
 if (app.Environment.IsDevelopment())
 {

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Portfolio.Api.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a71785d47d93b7b55e1055284e53cfca4db17274")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+23e9a0c3cf4bf4535a39b9cbc2ad3390c89ebb51")]
 [assembly: System.Reflection.AssemblyProductAttribute("Portfolio.Api.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Portfolio.Api.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
