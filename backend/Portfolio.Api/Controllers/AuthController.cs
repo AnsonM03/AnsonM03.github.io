@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -110,6 +111,31 @@ public class AuthController : ControllerBase
         return Ok(new
         {
             message = "Je bent ingelogd."
+        });
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Me()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        // Dezelfde rollen als waarmee de autorisatiecookie rekent.
+        var roles = User.FindAll(ClaimTypes.Role)
+            .Select(claim => claim.Value)
+            .Distinct()
+            .ToArray();
+
+        return Ok(new
+        {
+            id = user.Id,
+            email = user.Email,
+            roles
         });
     }
 

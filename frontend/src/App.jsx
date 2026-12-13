@@ -1,32 +1,14 @@
-import { Link, NavLink, Route, Routes } from "react-router";
+import { Link, Route, Routes } from "react-router";
 import ProjectsPage from "./pages/ProjectsPage.jsx";
 import ProjectDetailPage from "./pages/ProjectDetailPage.jsx";
+import ProjectCreatePage from "./pages/ProjectCreatePage.jsx";
+import ProjectEditPage from "./pages/ProjectEditPage.jsx";
 import BlogPage from "./pages/BlogPage.jsx";
 import BlogDetailPage from "./pages/BlogDetailPage.jsx";
-
-function Navigation() {
-  return (
-    <nav aria-label="Hoofdnavigatie">
-      <ul className="navigation">
-        <li>
-          <NavLink to="/" end>Home</NavLink>
-        </li>
-        <li>
-          <NavLink to="/projecten">Projecten</NavLink>
-        </li>
-        <li>
-          <NavLink to="/blog">Blog</NavLink>
-        </li>
-        <li>
-          <NavLink to="/login">Inloggen</NavLink>
-        </li>
-        <li>
-          <NavLink to="/registreren">Registreren</NavLink>
-        </li>
-      </ul>
-    </nav>
-  );
-}
+import BlogCreatePage from "./pages/BlogCreatePage.jsx";
+import BlogEditPage from "./pages/BlogEditPage.jsx";
+import AuthPage from "./pages/AuthPage.jsx";
+import Navigation from "./components/Navigation.jsx";
 
 function Page({ title, children }) {
   return (
@@ -64,6 +46,8 @@ export default function App() {
           />
 
           <Route path="/projecten" element={<ProjectsPage />} />
+          <Route path="/projecten/nieuw" element={<ProjectCreatePage />} />
+          <Route path="/projecten/:id/wijzigen" element={<ProjectEditPage />} />
 
           <Route
             path="/projecten/:id"
@@ -71,6 +55,8 @@ export default function App() {
           />
 
           <Route path="/blog" element={<BlogPage />} />
+          <Route path="/blog/nieuw" element={<BlogCreatePage />} />
+          <Route path="/blog/:id/wijzigen" element={<BlogEditPage />} />
 
           <Route
             path="/blog/:id"
@@ -78,23 +64,8 @@ export default function App() {
             }
           />
 
-          <Route
-            path="/login"
-            element={
-              <Page title="Inloggen">
-                <p>Hier komt het inlogformulier.</p>
-              </Page>
-            }
-          />
-
-          <Route
-            path="/registreren"
-            element={
-              <Page title="Registreren">
-                <p>Hier komt het registratieformulier.</p>
-              </Page>
-            }
-          />
+          <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+          <Route path="/registreren" element={<AuthPage key="register" mode="register" />} />
 
           <Route
             path="*"

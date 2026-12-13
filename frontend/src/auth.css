@@ -1,0 +1,78 @@
+button,
+input {
+  font: inherit;
+}
+
+button {
+  padding: 0.6rem 1rem;
+  color: #ffffff;
+  background: #1748a0;
+  border: 1px solid #1748a0;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #1748a0;
+  outline-offset: 3px;
+}
+
+.navigation {
+  align-items: center;
+}
+
+.account-info {
+  padding: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.auth-form {
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 32rem;
+  padding: 1.5rem;
+  background: #ffffff;
+  border: 1px solid #ccd3df;
+  border-radius: 0.75rem;
+}
+
+.form-field {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.form-field label {
+  font-weight: bold;
+}
+
+.form-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem;
+  color: #172033;
+  background: #ffffff;
+  border: 1px solid #687386;
+  border-radius: 0.3rem;
+}
+
+.form-field input[aria-invalid="true"] {
+  border: 2px solid #a01919;
+}
+
+.form-error {
+  color: #a01919;
+  margin: 0.25rem 0;
+}
+
+.form-hint {
+  font-size: 0.9rem;
+  margin: 0.25rem 0;
+}

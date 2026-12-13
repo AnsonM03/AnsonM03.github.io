@@ -1,0 +1,40 @@
+.project-form {
+  max-width: 48rem;
+}
+
+.form-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem;
+  font: inherit;
+  color: #172033;
+  background: #ffffff;
+  border: 1px solid #687386;
+  border-radius: 0.3rem;
+  resize: vertical;
+}
+
+.form-field textarea:focus-visible {
+  outline: 3px solid #1748a0;
+  outline-offset: 3px;
+}
+
+.form-field textarea[aria-invalid="true"] {
+  border: 2px solid #a01919;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.project-actions {
+  margin-top: 1.5rem;
+}
+
+.danger-button {
+  background: #a01919;
+  border-color: #a01919;
+}

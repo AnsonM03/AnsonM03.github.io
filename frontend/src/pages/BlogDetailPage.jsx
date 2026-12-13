@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { getBlogpostById } from "../api/blogpostsApi.js";
+import BlogActions from "../components/BlogActions.jsx";
 
 export default function BlogDetailPage() {
     const { id } = useParams();
@@ -91,6 +92,7 @@ function BlogDetails({ id }) {
                     </p>
 
                     <p className="blog-content">{blogpost.inhoud}</p>
+                    <BlogActions blogpost={blogpost} />
                 </article>
             )}
         </section>

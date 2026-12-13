@@ -1,0 +1,9 @@
+@import "./project-form.css";
+
+.blog-form {
+  max-width: 48rem;
+}
+
+.blog-actions {
+  margin-top: 1.5rem;
+}

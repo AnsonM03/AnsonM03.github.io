@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { getProjects } from "../api/projectsApi.js";
+import { useAuth } from "../auth/AuthContext.js";
 
 function ProjectCard({ project }) {
     return (
@@ -34,6 +35,8 @@ function ProjectCard({ project }) {
 }
 
 export default function ProjectsPage() {
+    const auth = useAuth();
+    const location = useLocation();
     const [projects, setProjects] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -72,6 +75,12 @@ export default function ProjectsPage() {
     return (
         <section aria-labelledby="projects-title" aria-busy={loading}>
             <h1 id="projects-title">Mijn projecten</h1>
+
+            {location.state?.notice && <p role="status">{location.state.notice}</p>}
+
+            {!auth.loading && !auth.error && auth.canManage && (
+                <p><Link to="/projecten/nieuw">Nieuw project toevoegen</Link></p>
+            )}
 
             {loading && (
                 <p role="status">Projecten worden geladen...</p>

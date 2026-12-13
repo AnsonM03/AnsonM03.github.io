@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { getProjectById } from "../api/projectsApi.js";
+import ProjectActions from "../components/ProjectActions.jsx";
 
 export default function ProjectDetailPage() {
     const { id } = useParams();
@@ -102,6 +103,7 @@ function ProjectDetails({ id }) {
                     >
                         Bekijk de code op GitHub (nieuw tabblad)
                     </a>
+                    <ProjectActions project={project} />
                 </article>
             )}
         </section>

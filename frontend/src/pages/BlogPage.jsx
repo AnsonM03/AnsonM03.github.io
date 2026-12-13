@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { getBlogposts } from "../api/blogpostsApi.js";
+import { useAuth } from "../auth/AuthContext.js";
 
 function BlogPreview({ blogpost }) {
     const preview = blogpost.inhoud.length > 180
@@ -28,6 +29,8 @@ function BlogPreview({ blogpost }) {
 }
 
 export default function BlogPage() {
+    const auth = useAuth();
+    const location = useLocation();
     const [state, setState] = useState({
         status: "loading",
         blogposts: [],
@@ -65,6 +68,10 @@ export default function BlogPage() {
             aria-busy={status === "loading"}
         >
             <h1 id="blog-title">Mijn blog</h1>
+            {location.state?.notice && <p role="status">{location.state.notice}</p>}
+            {!auth.loading && !auth.error && auth.canManage && (
+                <p><Link to="/blog/nieuw">Nieuw blogbericht toevoegen</Link></p>
+            )}
             <p>Berichten over mijn projecten en mijn leerproces.</p>
 
             {status === "loading" && (
