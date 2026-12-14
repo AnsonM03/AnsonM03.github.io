@@ -1,5 +1,7 @@
+import { csrfFetch } from "./csrf.js";
+
 export async function getBlogposts(signal) {
-    const response = await fetch("/api/blogposts", { signal, cache: "no-store" });
+    const response = await csrfFetch("/api/blogposts", { signal, cache: "no-store" });
 
     if (!response.ok) {
         throw new Error(
@@ -17,7 +19,7 @@ export async function getBlogposts(signal) {
 }
 
 export async function getBlogpostById(id, signal) {
-    const response = await fetch(
+    const response = await csrfFetch(
         `/api/blogposts/${encodeURIComponent(id)}`,
         { signal, cache: "no-store" }
     );
@@ -38,7 +40,7 @@ export async function getBlogpostById(id, signal) {
 async function writeBlogpost(path, method, input) {
   let response;
   try {
-    response = await fetch(path, {
+    response = await csrfFetch(path, {
       method,
       credentials: "same-origin",
       headers: input ? { "Content-Type": "application/json" } : undefined,

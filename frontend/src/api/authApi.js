@@ -1,8 +1,10 @@
+import { csrfFetch } from "./csrf.js";
+
 async function authRequest(path, { method = "GET", body, signal } = {}) {
   let response;
 
   try {
-    response = await fetch(`/api/auth${path}`, {
+    response = await csrfFetch(`/api/auth${path}`, {
       method,
       signal,
       credentials: "same-origin",

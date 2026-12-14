@@ -1,3 +1,4 @@
+import { mockFetch } from "./mockFetch.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getBlogposts, getBlogpostById, createBlogpost, updateBlogpost, deleteBlogpost } from "../src/api/blogpostsApi.js";
@@ -35,7 +36,7 @@ test("Bestaand bericht vult velden in zonder tijdzoneverschuiving", () => {
   assert.deepEqual(blogpostToFormValues({ ...blogpost, publicatiedatum: "2026-12-13T00:00:00+14:00" }), values);
 });
 test("Overzicht en details gebruiken actuele API-antwoorden", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url, options) => {
+  mockFetch(t, async (url, options) => {
     assert.equal(options.cache, "no-store");
     return Response.json(url === "/api/blogposts" ? [blogpost] : blogpost);
   });
@@ -43,15 +44,15 @@ test("Overzicht en details gebruiken actuele API-antwoorden", async (t) => {
   assert.equal((await getBlogpostById(8)).id, 8);
 });
 test("Een ontbrekend blogbericht geeft null", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 404 }));
+  mockFetch(t, async () => new Response(null, { status: 404 }));
   assert.equal(await getBlogpostById(999), null);
 });
 test("Een ongeldig overzicht is geen lege succeslijst", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => Response.json({ message: "geen lijst" }));
+  mockFetch(t, async () => Response.json({ message: "geen lijst" }));
   await assert.rejects(getBlogposts(), /geen bloglijst/);
 });
 test("POST verstuurt de drie velden met sessiecookie en geeft het id terug", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url, options) => {
+  mockFetch(t, async (url, options) => {
     assert.equal(url, "/api/blogposts");
     assert.equal(options.method, "POST");
     assert.equal(options.credentials, "same-origin");
@@ -61,11 +62,11 @@ test("POST verstuurt de drie velden met sessiecookie en geeft het id terug", asy
   assert.equal((await createBlogpost(input)).id, 8);
 });
 test("Een onvolledig POST-antwoord wordt niet als opgeslagen bevestigd", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => Response.json({ message: "ok" }, { status: 201 }));
+  mockFetch(t, async () => Response.json({ message: "ok" }, { status: 201 }));
   await assert.rejects(createBlogpost(input), /geen herkenbaar opgeslagen blogbericht/);
 });
 test("PUT verstuurt de gewijzigde gegevens en accepteert 204", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url, options) => {
+  mockFetch(t, async (url, options) => {
     assert.equal(url, "/api/blogposts/8");
     assert.equal(options.method, "PUT");
     assert.equal(options.credentials, "same-origin");
@@ -75,25 +76,26 @@ test("PUT verstuurt de gewijzigde gegevens en accepteert 204", async (t) => {
   assert.equal(await updateBlogpost(8, input), undefined);
 });
 test("DELETE verstuurt geen body en accepteert 204", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url, options) => {
+  mockFetch(t, async (url, options) => {
     assert.equal(url, "/api/blogposts/8");
     assert.equal(options.method, "DELETE");
     assert.equal(options.credentials, "same-origin");
     assert.equal(options.body, undefined);
-    assert.equal(options.headers, undefined);
+    assert.equal(options.headers["x-csrf-token"], "test-csrf-token");
+    assert.equal(options.headers["content-type"], undefined);
     return new Response(null, { status: 204 });
   });
   assert.equal(await deleteBlogpost(8), undefined);
 });
 test("Een id blijft één gecodeerd URL-segment", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url) => {
+  mockFetch(t, async (url) => {
     assert.equal(url, "/api/blogposts/8%2F9%3Fx%3D1");
     return new Response(null, { status: 204 });
   });
   await deleteBlogpost("8/9?x=1");
 });
 test("400 koppelt DTO-fouten aan titel, inhoud en publicatiedatum", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => Response.json({ errors: {
+  mockFetch(t, async () => Response.json({ errors: {
     Titel: ["Titel is verplicht."], Inhoud: ["Inhoud is verplicht."], "$.publicatiedatum": ["Ongeldige datum."]
   } }, { status: 400 }));
   await assert.rejects(updateBlogpost(8, input), error => {
@@ -105,17 +107,17 @@ test("400 koppelt DTO-fouten aan titel, inhoud en publicatiedatum", async (t) =>
 for (const [name, action] of [["POST", () => createBlogpost(input)], ["PUT", () => updateBlogpost(8, input)], ["DELETE", () => deleteBlogpost(8)]]) {
   for (const [status, message] of [[401, "Log opnieuw in"], [403, "geen toestemming"], [404, name === "POST" ? "niet beschikbaar" : "bestaat niet meer"]]) {
     test(`${name}: HTTP ${status} blijft herkenbaar voor de interface`, async (t) => {
-      t.mock.method(globalThis, "fetch", async () => new Response(null, { status }));
+      mockFetch(t, async () => new Response(null, { status }));
       await assert.rejects(action(), error => error.status === status && error.message.includes(message));
     });
   }
   test(`${name}: netwerkprobleem veroorzaakt geen automatische herhaling`, async (t) => {
-    const mock = t.mock.method(globalThis, "fetch", async () => { throw new TypeError("Network failure"); });
+    const mock = mockFetch(t, async () => { throw new TypeError("Network failure"); });
     await assert.rejects(action(), /Controleer eerst het blogoverzicht/);
     assert.equal(mock.mock.callCount(), 1);
   });
   test(`${name}: serverfout geeft geen succes`, async (t) => {
-    t.mock.method(globalThis, "fetch", async () => new Response("error", { status: 500 }));
+    mockFetch(t, async () => new Response("error", { status: 500 }));
     await assert.rejects(action(), error => error.status === 500);
   });
 }

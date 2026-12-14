@@ -1,3 +1,4 @@
+import { mockFetch } from "./mockFetch.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createProject } from "../src/api/projectsApi.js";
@@ -39,26 +40,26 @@ test("Geldige gegevens behouden de datum en worden getrimd", () => {
   assert.equal(input.datum, "2026-12-13T00:00:00");
 });
 test("POST verstuurt JSON met de sessiecookie en geeft het opgeslagen id terug", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url, options) => {
+  mockFetch(t, async (url, options) => {
     assert.equal(url, "/api/projects");
     assert.equal(options.method, "POST");
     assert.equal(options.credentials, "same-origin");
-    assert.equal(options.headers["Content-Type"], "application/json");
+    assert.equal(options.headers["content-type"], "application/json");
     assert.deepEqual(JSON.parse(options.body), toProjectInput(values));
     return Response.json({ id: 8, ...toProjectInput(values) }, { status: 201 });
   });
   assert.equal((await createProject(toProjectInput(values))).id, 8);
 });
 test("401 meldt dat opnieuw inloggen nodig is", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 401 }));
+  mockFetch(t, async () => new Response(null, { status: 401 }));
   await assert.rejects(createProject(toProjectInput(values)), error => error.status === 401 && error.message.includes("Log opnieuw in"));
 });
 test("403 meldt ontbrekende rechten", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 403 }));
+  mockFetch(t, async () => new Response(null, { status: 403 }));
   await assert.rejects(createProject(toProjectInput(values)), error => error.status === 403 && error.message.includes("geen toestemming"));
 });
 test("DTO-fouten worden gekoppeld aan de juiste invoervelden", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => Response.json({ errors: { Titel: ["Titel is verplicht."], GitHubUrl: ["Ongeldige URL."], "$.datum": ["Ongeldige datum."] } }, { status: 400 }));
+  mockFetch(t, async () => Response.json({ errors: { Titel: ["Titel is verplicht."], GitHubUrl: ["Ongeldige URL."], "$.datum": ["Ongeldige datum."] } }, { status: 400 }));
   await assert.rejects(createProject(toProjectInput(values)), error => {
     assert.equal(error.status, 400);
     assert.deepEqual(error.fieldErrors, { titel: "Titel is verplicht.", gitHubUrl: "Ongeldige URL.", datum: "Ongeldige datum." });
@@ -66,11 +67,11 @@ test("DTO-fouten worden gekoppeld aan de juiste invoervelden", async (t) => {
   });
 });
 test("Verbindingsfout doet geen automatische tweede POST", async (t) => {
-  const mocked = t.mock.method(globalThis, "fetch", async () => { throw new TypeError("Network failure"); });
+  const mocked = mockFetch(t, async () => { throw new TypeError("Network failure"); });
   await assert.rejects(createProject(toProjectInput(values)), /Controleer eerst het projectenoverzicht/);
   assert.equal(mocked.mock.callCount(), 1);
 });
 test("Ongeldig succesantwoord wordt niet als opgeslagen bevestigd", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => Response.json({ message: "ok" }, { status: 201 }));
+  mockFetch(t, async () => Response.json({ message: "ok" }, { status: 201 }));
   await assert.rejects(createProject(toProjectInput(values)), /geen herkenbaar opgeslagen project/);
 });

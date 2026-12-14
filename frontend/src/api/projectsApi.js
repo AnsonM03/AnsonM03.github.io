@@ -1,5 +1,7 @@
+import { csrfFetch } from "./csrf.js";
+
 export async function getProjects(signal) {
-    const response = await fetch("/api/projects", {
+    const response = await csrfFetch("/api/projects", {
         signal,
         cache: "no-store",
     });
@@ -20,7 +22,7 @@ export async function getProjects(signal) {
 }
 
 export async function getProjectById(id, signal) {
-    const response = await fetch(
+    const response = await csrfFetch(
         `/api/projects/${encodeURIComponent(id)}`,
         { signal, cache: "no-store" }
     );
@@ -41,7 +43,7 @@ export async function getProjectById(id, signal) {
 async function writeProject(path, method, input) {
   let response;
   try {
-    response = await fetch(path, {
+    response = await csrfFetch(path, {
       method,
       credentials: "same-origin",
       headers: input ? { "Content-Type": "application/json" } : undefined,

@@ -1,0 +1,150 @@
+name: Check and publish portfolio
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: dotnet test backend/Portfolio.slnx --configuration Release
+
+      - run: npm ci
+        working-directory: frontend
+
+      - run: node --test tests/*.test.js
+        working-directory: frontend
+
+      - run: npm run build
+        working-directory: frontend
+
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      REGISTRY: ${{ vars.AZURE_ACR_NAME }}
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      API_APP: ${{ vars.AZURE_API_APP }}
+      FRONTEND_APP: ${{ vars.AZURE_FRONTEND_APP }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Validate deployment settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${REGISTRY:?Missing AZURE_ACR_NAME}"
+          : "${RESOURCE_GROUP:?Missing AZURE_RESOURCE_GROUP}"
+          : "${API_APP:?Missing AZURE_API_APP}"
+          : "${FRONTEND_APP:?Missing AZURE_FRONTEND_APP}"
+
+      - name: Build and push both images
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOGIN_SERVER=$(az acr show --name "$REGISTRY" --query loginServer -o tsv)
+          az acr login --name "$REGISTRY"
+
+          docker build \
+            -f backend/Portfolio.Api/Dockerfile \
+            -t "$LOGIN_SERVER/portfolio-api:$GITHUB_SHA" \
+            backend
+
+          docker build \
+            -t "$LOGIN_SERVER/portfolio-frontend:$GITHUB_SHA" \
+            frontend
+
+          docker push "$LOGIN_SERVER/portfolio-api:$GITHUB_SHA"
+          docker push "$LOGIN_SERVER/portfolio-frontend:$GITHUB_SHA"
+
+          echo "LOGIN_SERVER=$LOGIN_SERVER" >> "$GITHUB_ENV"
+
+      - name: Update Azure Container Apps
+        shell: bash
+        run: |
+          set -euo pipefail
+          az extension add --name containerapp --upgrade
+
+          for APP in "$API_APP" "$FRONTEND_APP"; do
+            az containerapp registry set \
+              --resource-group "$RESOURCE_GROUP" \
+              --name "$APP" \
+              --server "$LOGIN_SERVER" \
+              --identity system \
+              --output none
+
+            az containerapp ingress update \
+              --resource-group "$RESOURCE_GROUP" \
+              --name "$APP" \
+              --target-port 8080 \
+              --output none
+          done
+
+          az containerapp update \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$API_APP" \
+            --image "$LOGIN_SERVER/portfolio-api:$GITHUB_SHA" \
+            --output none
+
+          az containerapp update \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$FRONTEND_APP" \
+            --image "$LOGIN_SERVER/portfolio-frontend:$GITHUB_SHA" \
+            --output none
+
+      - name: Check public website and API
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          FQDN=$(az containerapp show \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$FRONTEND_APP" \
+            --query properties.configuration.ingress.fqdn \
+            --output tsv)
+
+          for path in /health /api/projects /api/blogposts /api/auth/csrf; do
+            curl --fail --silent --show-error \
+              --retry 12 --retry-all-errors --retry-delay 10 \
+              "https://$FQDN$path" \
+              --output /dev/null
+          done
+
+          echo "Published commit $GITHUB_SHA: https://$FQDN" \
+            >> "$GITHUB_STEP_SUMMARY"

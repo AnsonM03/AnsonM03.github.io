@@ -1,7 +1,7 @@
 @import "./project-form.css";
 
-.blog-form {
-  max-width: 48rem;
+.auth-form.blog-form {
+  max-width: 45rem;
 }
 
 .blog-actions {

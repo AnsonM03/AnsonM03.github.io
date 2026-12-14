@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -57,6 +58,33 @@ public class PortfolioApiFactory : WebApplicationFactory<Program>
                 options.UseSqlite(_connection)
             );
         });
+    }
+
+    public new HttpClient CreateClient(WebApplicationFactoryClientOptions options) =>
+        CreateDefaultClient(options.BaseAddress,
+            new CsrfHandler(), new CookieContainerHandler());
+
+    public HttpClient CreateClientWithoutCsrf() => base.CreateClient(
+        new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+    private sealed class CsrfHandler : DelegatingHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.Method != HttpMethod.Get && request.Method != HttpMethod.Head)
+            {
+                using var tokenRequest = new HttpRequestMessage(HttpMethod.Get,
+                    new Uri(request.RequestUri!, "/api/auth/csrf"));
+                using var tokenResponse = await base.SendAsync(tokenRequest, cancellationToken);
+                tokenResponse.EnsureSuccessStatusCode();
+                var json = await tokenResponse.Content.ReadAsStringAsync(cancellationToken);
+                using var document = System.Text.Json.JsonDocument.Parse(json);
+                var token = document.RootElement.GetProperty("token").GetString();
+                request.Headers.Add("X-CSRF-TOKEN", token);
+            }
+            return await base.SendAsync(request, cancellationToken);
+        }
     }
 
     public async Task InitializeDatabaseAsync()
